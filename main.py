@@ -2,6 +2,8 @@ from enum import IntEnum
 from dataclasses import dataclass
 from typing import List
 import math
+import random
+
 
 # Enums
 class Type(IntEnum):
@@ -615,7 +617,7 @@ def main():
     ]
     
     # Executa análise com times completos
-    results = analyze_team_battles(team1, team2, num_simulations=100)
+    results = analyze_team_battles(team1, team2, num_simulations=10000)
 
 if __name__ == "__main__":
     main()
