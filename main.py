@@ -8,8 +8,11 @@ import random
 #Contador de KOs dos pokemons(performance)
 pokemon_ko = {}
 
-#Dicionario de quando um pokemon consegue dar KO no outro mesmo tendo desvantagem de tipo
+# Dicionario de quando um pokemon consegue dar KO no outro mesmo tendo desvantagem de tipo
 type_disadvantage_wins = set()
+
+# Dicionario para registrar vitórias
+battle_wins = {}
 
 # Enums
 class Type(IntEnum):
@@ -308,7 +311,26 @@ class State:
                     pokemon_ko[self.p1.name] = (
                         pokemon_ko.get(self.p1.name, 0) + 1
                     )
-            
+                    # Contador de Vítória
+                    battle_wins[(self.p1.name, self.p2.name)] = (
+                        battle_wins.get((self.p1.name, self.p2.name), 0) + 1
+                    )
+
+                    # Contador de vezes em que um pokemon conseguiu dar KO no outro mesmo em desvantagem
+                    if set(self.p1.types) != set(self.p2.types):
+                        effectiveness_dictionary = 1
+                        for p1_types in self.p1.types: 
+                            for p2_types in self.p2.types:
+                                effectiveness_dictionary *= get_effectiveness(
+                                    p1_types,
+                                    p2_types
+                                )
+
+                        if effectiveness_dictionary < 1:
+                            type_disadvantage_wins.add(
+                                (self.p1.name, self.p2.name)
+                            )
+                            
             # P2 ataca depois (se ainda estiver vivo)
             if next_state.get_p2_current_hp() > 0:
                 if move2.name == "Recover":
@@ -324,6 +346,26 @@ class State:
                         pokemon_ko[self.p2.name] = (
                             pokemon_ko.get(self.p2.name, 0) + 1
                         )
+
+                        # Contador de Vítória
+                        battle_wins[(self.p2.name, self.p1.name)] = (
+                            battle_wins.get((self.p2.name, self.p1.name), 0) + 1
+                        )
+
+                        # Contador de vezes em que um pokemon conseguiu dar KO no outro mesmo em desvantagem
+                        if set(self.p1.types) != set(self.p2.types):
+                            effectiveness_dictionary = 1
+                            for p2_types in self.p2.types: 
+                                for p1_types in self.p1.types:
+                                    effectiveness_dictionary *= get_effectiveness(
+                                        p2_types,
+                                        p1_types
+                                    )
+
+                            if effectiveness_dictionary < 1:
+                                type_disadvantage_wins.add(
+                                    (self.p2.name, self.p1.name)
+                                )
         else:
             # P2 ataca primeiro
             if move2.name == "Recover":
@@ -339,6 +381,26 @@ class State:
                         pokemon_ko[self.p2.name] = (
                             pokemon_ko.get(self.p2.name, 0) + 1
                             )
+                        
+                        # Contador de Vítória
+                        battle_wins[(self.p2.name, self.p1.name)] = (
+                            battle_wins.get((self.p2.name, self.p1.name), 0) + 1
+                        )
+
+                        # Contador de vezes em que um pokemon conseguiu dar KO no outro mesmo em desvantagem
+                        if set(self.p1.types) != set(self.p2.types):
+                            effectiveness_dictionary = 1
+                            for p2_types in self.p2.types: 
+                                for p1_types in self.p1.types:
+                                    effectiveness_dictionary *= get_effectiveness(
+                                        p2_types,
+                                        p1_types
+                                    )
+
+                            if effectiveness_dictionary < 1:
+                                type_disadvantage_wins.add(
+                                    (self.p2.name, self.p1.name)
+                                )
             
             # P1 ataca depois (se ainda estiver vivo)
             if next_state.get_p1_current_hp() > 0:
@@ -355,7 +417,27 @@ class State:
                         pokemon_ko[self.p1.name] = (
                             pokemon_ko.get(self.p1.name, 0) + 1
                         )
-        
+
+                        # Contador de Vítória
+                        battle_wins[(self.p1.name, self.p2.name)] = (
+                            battle_wins.get((self.p1.name, self.p2.name), 0) + 1
+                        )
+
+                        # Contador de vezes em que um pokemon conseguiu dar KO no outro mesmo em desvantagem
+                        if set(self.p1.types) != set(self.p2.types):
+                            effectiveness_dictionary = 1
+                            for p1_types in self.p1.types: 
+                                for p2_types in self.p2.types:
+                                    effectiveness_dictionary *= get_effectiveness(
+                                        p1_types,
+                                        p2_types
+                                    )
+
+                            if effectiveness_dictionary < 1:
+                                type_disadvantage_wins.add(
+                                    (self.p1.name, self.p2.name)
+                                )
+
         # Verifica se alguém desmaiou e envia o próximo
         if next_state.get_p1_current_hp() <= 0:
             if not next_state.send_next_p1():
@@ -388,31 +470,31 @@ class pokebattle:
             
             # Print progress a cada 100 estados
             if state_count % 100 == 0:
-                print(f"      ⏳ Processando... {state_count} estados")
+                print(f"Batalhando {state_count} estados")
             
             for i in range(len(current_state.p1.moves)):
                     for j in range(len(current_state.p2.moves)):                       
                         next_state = current_state.step(i,j)
+                        contador_inutil = 0
                         if next_state is not None:
+                            contador_inutil += 1
+                            #if next_state.is_p1_team_fainted():
+                                #print("TIME 1 DERROTADO")
 
-                            if next_state.is_p1_team_fainted():
-                                print("TIME 1 DERROTADO")
-
-                            if next_state.is_p2_team_fainted():
-                                print("TIME 2 DERROTADO")
+                            #if next_state.is_p2_team_fainted():
+                                #print("TIME 2 DERROTADO")
                         if next_state is not None:
                             self.graph[current_state].append(next_state)
                             if next_state not in self.visited:
                                 self.visited.add(next_state)
                                 self.queue.append(next_state)
-        print("\n===== DEBUG =====")
+        print("\nDEBUG")
         print("Estados visitados:", len(self.visited))
-        print("Estados na fila:", len(self.queue))
+        print("Estados Queue:", len(self.queue))
 
 
 def analyze_team_battles(team1: List[Pokemon], team2: List[Pokemon], num_simulations: int = 100):
-    """Analisa batalha entre times usando grafo de estados (BFS) - ignora num_simulations"""
-    
+   
     results = {
         "team1_wins": 0,
         "team2_wins": 0,
@@ -422,18 +504,57 @@ def analyze_team_battles(team1: List[Pokemon], team2: List[Pokemon], num_simulat
     }
     
     print("\n" + "="*80)
-    print("Análise de Batalha Pokemon em Grafo")
+    print("Trabalho do Grau B de Algoritmos e Estruturas Avançadas de Dados")
     print("="*80 + "\n")
+    print(r"""
+                                              ,'\
+    _.----.        ____         ,'  _\   ___    ___     ____
+_,-'       `.     |    |  /`.   \,-'    |   \  /   |   |    \  |`.
+\      __    \    '-.  | /   `.  ___    |    \/    |   '-.   \ |  |
+ \.    \ \   |  __  |  |/    ,','_  `.  |          | __  |    \|  |
+   \    \/   /,' _`.|      ,' / / / /   |          ,' _`.|     |  |
+    \     ,-'/  /   \    ,'   | \/ / ,`.|         /  /   \  |     |
+     \    \ |   \_/  |   `-.  \    `'  /|  |    ||   \_/  | |\    |
+      \    \ \      /       `-.`.___,-' |  |\  /| \      /  | |   |
+       \    \ `.__,'|  |`-._    `|      |__| \/ |  `.__,'|  | |   |
+        \_.-'       |__|    `-._ |              '-.|     '-.| |   |
+                                `'                            '-._|
+
+            """)
     
     # Apresentação dos times
     print(f"Time 1: {', '.join(p.name for p in team1)}")
     print(f"Time 2: {', '.join(p.name for p in team2)}\n")
     
     try:
-        print("Criando Grafo")
+        print("BATALHEM!")
+        
+        print(r"""
+                                              
+⠀⠀⠀⠀⠀⠀⠀⠀⢀⣠⣤⣶⣶⣿⣿⣿⣿⣿⣶⣶⣤⣄⡀⠀⠀⠀⠀⠀⠀⠀
+⠀⠀⠀⠀⠀⠀⣠⣶⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣶⣄⠀⠀⠀⠀⠀
+⠀⠀⠀⠀⣠⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⡄⠀⠀⠀
+⠀⠀⠀⣼⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡏⠀⠀⠙⣿⣿⣿⣿⣿⣆⠀⠀
+⠀⠀⣼⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿⠿⠿⢿⣧⡀⠀⢠⣿⠟⠛⠛⠿⣿⡆⠀
+⠀⢰⣿⣿⣿⣿⣿⣿⠿⠟⠋⠉⠁⠀⠀⠀⠀⠀⠙⠿⠿⠟⠋⠀⠀⠀⣠⣿⠇⠀
+⠀⢸⣿⣿⡿⠟⠉⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣀⣤⣾⠟⠋⠀⠀
+⠀⢸⣿⠋⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣀⣀⣤⣴⣾⠿⠛⠉⠀⠀⠀⠀⠀
+⠀⠈⢿⣷⣤⣤⣄⣠⣤⣤⣤⣤⣶⣶⣾⠿⠿⠛⠛⠉⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀
+⠀⢠⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⣶⣦⣤⣀⠀⠀⠀⠀⠀⠀⠀⠀
+⠀⢸⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⣦⣄⠀⠀⠀⠀
+⠀⢸⣿⡛⠿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣦⡀⠀
+⠀⠀⢻⣧⠀⠈⠙⠛⠿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡇⠀
+⠀⠀⠈⢿⣧⠀⠀⠀⠀⠀⠀⠉⠙⠛⠻⠿⠿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿⠁⠀
+⠀⠀⠀⠀⠻⣷⣄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠹⣿⣿⣿⣿⠟⠀⣠⣾⠟⠀⠀⠀
+⠀⠀⠀⠀⠀⠈⠻⣷⣦⣀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠉⠉⢀⣤⣾⠟⠁⠀⠀⠀⠀
+⠀⠀⠀⠀⠀⠀⠀⠀⠙⠻⠿⣶⣦⣤⣤⣤⣤⣤⣤⣶⡿⠟⠋⠁⠀⠀⠀⠀⠀⠀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠉⠉⠉⠉⠉⠉⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+
+            """)
         battle = pokebattle()
         initial_state = State(team1, team2)
         
+        # Começa a construir o Grafo (max_state serve como debug)
         battle.construct_graph(initial_state, max_states=50000)
         
         print(f"Grafo montado\n")
@@ -455,43 +576,61 @@ def analyze_team_battles(team1: List[Pokemon], team2: List[Pokemon], num_simulat
                     results["draws"] += 1
         
         # Estatísticas finais
-        print("="*80)
-        print("RESULTADO FINAL")
-        print("="*80)
         
-        print(f"\n ESTATÍSTICAS:")
-        print(f"   Total de estados explorados: {results['total_states']}")
+        print(f"\nESTATÍSTICAS:")
+        print(f"Total de possibilidades exploradas: {results['total_states']}")
         
         if results['total_states'] > 0:
             rate_team1 = (results['team1_wins'] / results['total_states']) * 100
             rate_team2 = (results['team2_wins'] / results['total_states']) * 100
             
-            print(f"\ PLACAR:")
+            print(f"PLACAR:")
             print(f"   Time 1: {results['team1_wins']} estados vencedores ({rate_team1:.2f}%)")
             print(f"   Time 2: {results['team2_wins']} estados vencedores ({rate_team2:.2f}%)")
-            print(f"   Estados sem saída: {results['draws']}")
+            print(f"   Empates: {results['draws']}")
             
             if results['team1_wins'] > results['team2_wins']:
-                print(f"\n    VENCEDOR: TIME 1 (mais estados vencedores)")
+                print(f"\nVENCEDOR: TIME 1 (mais estados vencedores)")
             elif results['team2_wins'] > results['team1_wins']:
-                print(f"\n    VENCEDOR: TIME 2 (mais estados vencedores)")
+                print(f"\nVENCEDOR: TIME 2 (mais estados vencedores)")
             else:
-                print(f"\n    TIMES EQUILIBRADOS")
+                print(f"\nTIMES EMPATARAM")
 
-            print("\nRANKING DE KOs")
+            print("\nRANKING DE KOs:")
 
-            for pokemon, kos in pokemon_ko.items():
+            total_kos = sum(pokemon_ko.values())
+            top = 1
+            for pokemon, kos in sorted(
+                pokemon_ko.items(),
+                key=lambda item: item[1],
+                reverse=True
+            ):
+                
                 print(
+                    top,
                     pokemon,
-                    f"{100 * kos / sum(pokemon_ko.values()):.2f}%"
+                    f"{100 * kos / total_kos:.2f}% dos KOs"
                 )
+                top +=1
+            
+            print("\nBATALHAS VENCIDAS MESMO COM DESVANTAGEM DE TIPO:")
+            for disadvantage, advantage in sorted(type_disadvantage_wins):
+                print(f"{disadvantage} derrotou {advantage}")
+
+            print("\nBatalhas que nunca conseguiram ser vencidas:")
+            
+            contador_else = 0
+            for battle, wins in battle_wins.items():
+                if wins == 0:
+                    print(battle_wins)
+                else:
+                    contador_else +=1
+            
+            if contador_else > 0:
+                print("Todos os Pokemons conseguiram sair com no mínimo uma vítória com todos os oponentes")
+            
+                
         
-        #if results['branches_per_state']:
-        #    avg_branches = sum(results['branches_per_state']) / len(results['branches_per_state'])
-         #   max_branches = max(results['branches_per_state'])
-          #  print(f"\n🌳 ESTRUTURA DO GRAFO:")
-           # print(f"   Ramificações médias por estado: {avg_branches:.2f}")
-            #print(f"   Ramificações máximas: {max_branches}")
         
     except Exception as e:
         print(f"❌ Erro ao processar: {e}")
