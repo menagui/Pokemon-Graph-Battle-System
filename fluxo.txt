@@ -1,0 +1,90 @@
+┌─────────────────────────────────────────────────────────────────┐
+│ 1️⃣  INÍCIO: if __name__ == "__main__"                           │
+│     └─> main()                                                  │
+└─────────────────────────────────────────────────────────────────┘
+         ↓
+┌─────────────────────────────────────────────────────────────────┐
+│ 2️⃣  main() - Cria dois times (6 Pokémon cada)                   │
+│                                                                 │
+│  TEAM 1:                         TEAM 2:                       │
+│  • Charizard (Fire/Flying)       • Blastoise (Water)           │
+│  • Feraligatr (Water)            • Blaziken (Fire/Fighting)    │
+│  • Scizor (Bug/Steel)            • Chesnaught (Grass/Fight)    │
+│  • Decidueye (Grass/Ghost)       • Tyranitar (Rock/Dark)       │
+│  • Garchomp (Dragon/Ground)      • Gengar (Ghost/Poison)       │
+│  • Reuniclus (Psychic)           • Alakazam (Psychic)          │
+└─────────────────────────────────────────────────────────────────┘
+         ↓
+┌─────────────────────────────────────────────────────────────────┐
+│ 3️⃣  analyze_team_battles(team1, team2, num_simulations=10000)   │
+│     Chamada: 10.000 simulações de batalhas de TIMES COMPLETOS   │
+└─────────────────────────────────────────────────────────────────┘
+         ↓
+┌─────────────────────────────────────────────────────────────────┐
+│ 4️⃣  LOOP PRINCIPAL (10.000 iterações)                           │
+│     for i in range(num_simulations):                            │
+│       ↓                                                         │
+│     4.1) simulate_team_battle(team1, team2, max_turns=100)      │
+└─────────────────────────────────────────────────────────────────┘
+         ↓
+┌─────────────────────────────────────────────────────────────────┐
+│ 5️⃣  simulate_team_battle() - Uma batalha completa               │
+│                                                                 │
+│     state = State(team1, team2)                                │
+│     for turn in range(100):  # Máximo 100 turnos               │
+│       ↓                                                         │
+│     5.1) Escolhe Pokémon ativo de cada time                    │
+│     5.2) Escolhe movimento ALEATÓRIO para cada um               │
+│     5.3) Executa step(move1, move2)                             │
+└─────────────────────────────────────────────────────────────────┘
+         ↓
+┌─────────────────────────────────────────────────────────────────┐
+│ 6️⃣  State.step(move_index1, move_index2)                        │
+│     ☆ DENTRO DO CICLO DO TURN ☆                                │
+│                                                                 │
+│     6.1) Cria novo estado (cópia)                               │
+│     6.2) Verifica PP disponível                                 │
+│     6.3) Reduz PP dos movimentos usados                         │
+│     6.4) Determina quem ataca primeiro (por speed)              │
+│     6.5) Calcula dano com:                                      │
+│          • calculate_damage()                                   │
+│          • Verifica efetividade de tipo                         │
+│          • Verifica STAB (mesmo tipo do ataque)                 │
+│     6.6) Atualiza HP                                            │
+│     6.7) Se alguém fainted:                                     │
+│          └─> send_next_p1() ou send_next_p2()                  │
+│     6.8) Retorna novo estado                                    │
+└─────────────────────────────────────────────────────────────────┘
+         ↓
+┌─────────────────────────────────────────────────────────────────┐
+│ 7️⃣  Verifica condição de vitória                                │
+│                                                                 │
+│     if state.is_p1_team_fainted() → retorna 'team2'            │
+│     if state.is_p2_team_fainted() → retorna 'team1'            │
+│     max_turns atingido → retorna 'draw'                         │
+│     else → continua turn seguinte                               │
+└─────────────────────────────────────────────────────────────────┘
+         ↓
+┌─────────────────────────────────────────────────────────────────┐
+│ 8️⃣  Retorna resultado ('team1', 'team2', ou 'draw')             │
+│                                                                 │
+│     Incrementa contador em analyze_team_battles():              │
+│     results['team1_wins'] += 1                                  │
+│     OU                                                          │
+│     results['team2_wins'] += 1                                  │
+│     OU                                                          │
+│     results['draws'] += 1                                       │
+└─────────────────────────────────────────────────────────────────┘
+         ↓
+┌─────────────────────────────────────────────────────────────────┐
+│ 9️⃣  VOLTA ao Loop Principal (passo 4) - Próxima simulação       │
+│     Repete 10.000 vezes                                         │
+└─────────────────────────────────────────────────────────────────┘
+         ↓
+┌─────────────────────────────────────────────────────────────────┐
+│ 🔟 Fim das simulações - Exibe relatório final                   │
+│                                                                 │
+│     • Placar: Team 1 x Team 2 (com %)                           │
+│     • Empates (%)                                               │
+│     • Vencedor geral                                            │
+└─────────────────────────────────────────────────────────────────┘
